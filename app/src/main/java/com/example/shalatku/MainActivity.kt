@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Home as HomeIcon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -22,6 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.example.shalatku.ui.screens.PrayerDetailScreen
 import com.example.shalatku.ui.theme.ShalatkuTheme
 
 class MainActivity : ComponentActivity() {
@@ -47,7 +52,7 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
                 NavigationBarItem(
                     selected = selected == 0,
                     onClick = { selected = 0 },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                    icon = { Icon(Icons.Default.HomeIcon, contentDescription = null) },
                     label = { Text("Home") }
                 )
                 NavigationBarItem(
@@ -72,11 +77,9 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
                 onRefresh = viewModel::loadPrayerTimes,
                 modifier = contentModifier
             )
-            1 -> TrackerScreen(
-                prayers = uiState.prayers,
-                donePrayers = uiState.donePrayers,
-                onToggle = viewModel::togglePrayer,
-                onClear = viewModel::clearPrayers,
+            1 -> TrackerTabWithDetail(
+                viewModel = viewModel,
+                uiState = uiState,
                 modifier = contentModifier
             )
             2 -> TasbihScreen(
@@ -87,6 +90,41 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
                 onReset = viewModel::resetTasbih,
                 onSetRoundSize = viewModel::setRoundSize,
                 modifier = contentModifier
+            )
+        }
+    }
+}
+
+fun getPrayerByName(uiState: SalatKuUiState, name: String): Prayer? =
+    uiState.prayers.find { it.name == name }
+
+@Composable
+fun TrackerTabWithDetail(
+    viewModel: SalatKuViewModel,
+    uiState: SalatKuUiState,
+    modifier: Modifier = Modifier
+) {
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = Home,
+        modifier = modifier
+    ) {
+        composable<Home> {
+            TrackerScreen(
+                prayers = uiState.prayers,
+                donePrayers = uiState.donePrayers,
+                onToggle = viewModel::togglePrayer,
+                onClear = viewModel::clearPrayers,
+                onPrayerClick = { name -> navController.navigate(PrayerDetail(name)) }
+            )
+        }
+        composable<PrayerDetail> { backStackEntry ->
+            val route = backStackEntry.toRoute<PrayerDetail>()
+            PrayerDetailScreen(
+                prayer = getPrayerByName(uiState, route.name),
+                onBack = { navController.popBackStack() }
             )
         }
     }
