@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -26,6 +27,12 @@ import androidx.compose.ui.unit.dp
 fun HomeScreen(
     prayerTimesState: PrayerTimesUiState,
     onRefresh: () -> Unit,
+    isLoading: Boolean,
+    errorMessage: String?,
+    reminder: String?,
+    onLoad: () -> Unit,
+    onLoadFail: () -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -48,6 +55,64 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onLoad,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) { Text("Load", maxLines = 1) }
+                Button(
+                    onClick = onLoadFail,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) { Text("Load (fail)", maxLines = 1) }
+                Button(
+                    onClick = onCancel,
+                    enabled = isLoading,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) { Text("Cancel", maxLines = 1) }
+            }
+        }
+
+        if (isLoading) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                    Text("Loading prayers...", style = typography.bodyLarge)
+                }
+            }
+        }
+
+        if (errorMessage != null) {
+            item {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = typography.bodyLarge
+                )
+            }
+        }
+
+        if (reminder != null) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = reminder,
+                        modifier = Modifier.padding(16.dp),
+                        style = typography.bodyLarge
+                    )
+                }
+            }
         }
 
         when (prayerTimesState) {
