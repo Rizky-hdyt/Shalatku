@@ -15,4 +15,7 @@ object Tasbih
 object Log
 
 @Serializable
+object Qibla
+
+@Serializable
 data class PrayerDetail(val name: String)

@@ -1,22 +1,30 @@
 package com.example.shalatku
 
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home as HomeIcon
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.shalatku.ui.screens.PrayerDetailScreen
+import com.example.shalatku.ui.screens.QiblaScreen
 import com.example.shalatku.ui.theme.ShalatkuTheme
 
 class MainActivity : ComponentActivity() {
@@ -43,9 +52,20 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
+fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel(factory = SalatKuViewModel.Factory)) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { viewModel.loadPrayers() }
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!permissionRequested) {
+            permissionRequested = true
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
 
     val entry by navController.currentBackStackEntryAsState()
     val destination = entry?.destination
@@ -78,6 +98,12 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
                         onClick = { navController.navigateToTopLevel(Log) },
                         icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
                         label = { Text("Log") }
+                    )
+                    NavigationBarItem(
+                        selected = destination?.hasRoute<Qibla>() == true,
+                        onClick = { navController.navigateToTopLevel(Qibla) },
+                        icon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                        label = { Text("Qibla") }
                     )
                 }
             }
@@ -121,6 +147,14 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
             }
             composable<Log> {
                 LogScreen(cells = sampleLog)
+            }
+            composable<Qibla> {
+                QiblaScreen(
+                    qiblaDirection = uiState.qiblaDirection,
+                    isLoading = uiState.isQiblaLoading,
+                    errorMessage = uiState.qiblaError,
+                    onLoad = viewModel::loadQibla
+                )
             }
             composable<PrayerDetail> { backStackEntry ->
                 val route = backStackEntry.toRoute<PrayerDetail>()
